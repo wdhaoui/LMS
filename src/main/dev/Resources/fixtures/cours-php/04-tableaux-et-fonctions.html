@@ -1,0 +1,92 @@
+<h1>Les tableaux</h1>
+<p>Un tableau regroupe plusieurs valeurs. Dans une <strong>liste</strong>, les positions commencent à 0 :</p>
+<pre><?php
+
+$fruits = ['pomme', 'banane'];
+$fruits[] = 'cerise';    // ajoute à la fin
+
+echo $fruits[0];         // pomme
+echo count($fruits);     // 3</pre>
+<p>Un <strong>tableau associatif</strong> utilise des clés que vous choisissez :</p>
+<pre><?php
+
+$etudiante = [
+    'prenom' => 'Emma',
+    'age' => 22,
+];
+$etudiante['ville'] = 'Lyon';
+
+foreach ($etudiante as $cle => $valeur) {
+    echo "$cle : $valeur" . PHP_EOL;
+}</pre>
+<p>Lire une clé absente déclenche un avertissement. Utilisez <code>??</code> pour prévoir une valeur par défaut : <code>$etudiante['email'] ?? 'inconnu'</code>.</p>
+<h1>Écrire ses fonctions</h1>
+<p>Une fonction donne un nom à un bloc de code pour pouvoir le réutiliser.</p>
+<pre><?php
+
+declare(strict_types=1);
+
+function calculerPrixTtc(float $prixHt, float $taux = 0.20): float
+{
+    return $prixHt * (1 + $taux);
+}
+
+echo calculerPrixTtc(100);              // 120
+echo calculerPrixTtc(100, taux: 0.055); // 105.5</pre>
+<ul>
+<li><code>float $prixHt</code> impose le type du paramètre.</li>
+<li><code>= 0.20</code> définit une valeur par défaut.</li>
+<li><code>: float</code> annonce le type du résultat.</li>
+<li><code>strict_types=1</code> interdit la plupart des conversions automatiques de types.</li>
+</ul>
+<p><strong>Portée :</strong> une variable créée dans une fonction n'existe pas à l'extérieur. Transmettez les données par les paramètres et récupérez-les avec <code>return</code>.</p>
+<h1>Transformer un tableau</h1>
+<p>Une <strong>fonction fléchée</strong> s'écrit en une ligne avec <code>fn</code>. Elle est idéale avec les fonctions de tableau :</p>
+<pre><?php
+
+$notes = [8, 15, 12, 18];
+
+$bonus = array_map(fn (int $n): int => $n + 1, $notes);
+// [9, 16, 13, 19]
+
+$reussites = array_filter($notes, fn (int $n): bool => $n >= 10);
+// 15, 12 et 18
+
+$moyenne = array_sum($notes) / count($notes);
+// 13.25
+
+sort($notes);
+// $notes vaut maintenant [8, 12, 15, 18]</pre>
+<ul>
+<li><code>array_map</code> transforme chaque élément.</li>
+<li><code>array_filter</code> garde certains éléments <strong>et conserve leurs clés</strong>.</li>
+<li><code>sort</code> modifie directement le tableau.</li>
+</ul>
+<h1>Exercice : bulletin de notes</h1>
+<p>Écrivez une fonction <code>mention()</code> qui reçoit un tableau de notes et renvoie :</p>
+<ul>
+<li>« Aucune note » si le tableau est vide ;</li>
+<li>« Bien » si la moyenne est d'au moins 14 ;</li>
+<li>« Admis » si elle est d'au moins 10 ;</li>
+<li>« Ajourné » sinon.</li>
+</ul>
+<h3>Correction</h3>
+<pre><?php
+
+function mention(array $notes): string
+{
+    if ([] === $notes) {
+        return 'Aucune note';
+    }
+
+    $moyenne = array_sum($notes) / count($notes);
+
+    return match (true) {
+        $moyenne >= 14 => 'Bien',
+        $moyenne >= 10 => 'Admis',
+        default => 'Ajourné',
+    };
+}
+
+echo mention([12, 15, 18]); // Bien</pre>
+<p>Le test du tableau vide évite une division par zéro.</p>

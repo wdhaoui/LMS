@@ -224,6 +224,8 @@ class WorkspaceManager implements LoggerAwareInterface
 
             $workspace = $this->import($this->defaultWorkspacePath, $workspace);
 
+            // the import may have suffixed the code to make it unique, restore it to be able to find the workspace later
+            $workspace->setCode($name);
             $workspace->setModel(true);
 
             $this->om->persist($workspace);

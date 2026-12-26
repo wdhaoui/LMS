@@ -1,0 +1,93 @@
+<h1>Les conditions</h1>
+<p>Une condition exécute du code seulement si une expression est vraie.</p>
+<pre><?php
+
+$note = 14;
+
+if ($note >= 16) {
+    echo 'Très bien';
+} elseif ($note >= 10) {
+    echo 'Admis';
+} else {
+    echo 'À revoir';
+}
+// Admis</pre>
+<p>Combinez plusieurs conditions avec <code>&amp;&amp;</code> (et), <code>||</code> (ou) et <code>!</code> (non) :</p>
+<pre><?php
+
+$age = 20;
+$aUnBillet = true;
+
+if ($age >= 18 && $aUnBillet) {
+    echo 'Entrée autorisée';
+}</pre>
+<p>Pour un choix simple, l'opérateur ternaire tient sur une ligne :</p>
+<pre><?php
+
+$age = 20;
+$statut = $age >= 18 ? 'majeur' : 'mineur';</pre>
+<h1>L'expression match</h1>
+<p>Quand une même variable peut prendre plusieurs valeurs, <code>match</code> est plus lisible qu'une suite de <code>if</code> :</p>
+<pre><?php
+
+$jour = 'samedi';
+
+$message = match ($jour) {
+    'samedi', 'dimanche' => 'Bon week-end !',
+    'vendredi' => 'Bientôt le week-end !',
+    default => 'Bon courage !',
+};
+
+echo $message; // Bon week-end !</pre>
+<ul>
+<li><code>match</code> renvoie une valeur, que l'on peut ranger dans une variable.</li>
+<li>La comparaison est stricte (<code>===</code>).</li>
+<li>Sans cas correspondant ni <code>default</code>, PHP lève une erreur <code>UnhandledMatchError</code>.</li>
+</ul>
+<h1>Les boucles</h1>
+<p><strong>for</strong> : quand vous connaissez le nombre de répétitions.</p>
+<pre><?php
+
+for ($i = 1; $i <= 3; $i++) {
+    echo "Tour $i ";
+}
+// Tour 1 Tour 2 Tour 3</pre>
+<p><strong>while</strong> : tant qu'une condition reste vraie.</p>
+<pre><?php
+
+$solde = 100;
+$mois = 0;
+
+while ($solde > 0) {
+    $solde -= 30;
+    $mois++;
+}
+echo $mois; // 4</pre>
+<p><strong>foreach</strong> : pour parcourir un tableau. C'est la boucle la plus utilisée en PHP.</p>
+<pre><?php
+
+foreach (['HTML', 'CSS', 'PHP'] as $langage) {
+    echo $langage . ' ';
+}</pre>
+<p><code>break</code> arrête la boucle et <code>continue</code> passe directement au tour suivant.</p>
+<p><strong>Attention à la boucle infinie :</strong> dans un <code>while</code>, vérifiez que la condition finit par devenir fausse.</p>
+<h1>Exercice : FizzBuzz</h1>
+<p>Affichez les nombres de 1 à 15, avec ces règles :</p>
+<ul>
+<li>« Fizz » remplace les multiples de 3 ;</li>
+<li>« Buzz » remplace les multiples de 5 ;</li>
+<li>« FizzBuzz » remplace les multiples de 3 et de 5.</li>
+</ul>
+<p><strong>Indice :</strong> <code>$i % 3 === 0</code> est vrai si <code>$i</code> est un multiple de 3.</p>
+<h3>Correction</h3>
+<pre><?php
+
+for ($i = 1; $i <= 15; $i++) {
+    echo match (true) {
+        $i % 15 === 0 => 'FizzBuzz',
+        $i % 3 === 0 => 'Fizz',
+        $i % 5 === 0 => 'Buzz',
+        default => $i,
+    } . PHP_EOL;
+}</pre>
+<p>L'ordre compte : il faut tester 15 en premier, sinon 15 serait affiché comme « Fizz ».</p>

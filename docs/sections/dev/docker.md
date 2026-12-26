@@ -43,6 +43,18 @@ make update  # after a "git pull"
 make help    # list all the commands
 ```
 
+### Demo data
+
+```sh
+make fixtures        # load the demo data, nothing is deleted
+make fixtures-reset  # delete the PHP course and its results, then load it again
+make reinstall       # delete the whole database, reinstall the platform and load the demo data
+```
+
+It creates a PHP course (7 lessons and a final exam of 10 questions) and a student account: `etudiant` / `etudiant`. It also gives all the users access to the "workspaces" and "progression" tools of the desktop.
+
+The content is in `src/main/dev/Resources/fixtures/cours-php`.
+
 ### Services
 
 | Service    | Role                                        | Address                                        |
@@ -53,6 +65,8 @@ make help    # list all the commands
 | `database` | MySQL 8.0 (`claroline` / `claroline`)       | `127.0.0.1:3307`                               |
 | `redis`    | User sessions                               | internal                                       |
 | `mailpit`  | Catches all the emails sent by the platform | [http://localhost:8025](http://localhost:8025) |
+
+If you change the port 8000, also change `internet.platform_url` in `files/config/platform_options.json`, otherwise some styles and images will not be loaded.
 
 The port 8080 is hardcoded in Claroline and can not be changed.
 

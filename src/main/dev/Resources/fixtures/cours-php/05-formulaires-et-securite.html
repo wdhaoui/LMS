@@ -1,0 +1,75 @@
+<h1>Recevoir un formulaire</h1>
+<p>Voici un formulaire HTML classique :</p>
+<pre><form method="post" action="contact.php">
+    <input type="email" name="email" required>
+    <textarea name="message" required></textarea>
+    <button>Envoyer</button>
+</form></pre>
+<p>Dans <code>contact.php</code>, les valeurs arrivent dans le tableau <code>$_POST</code>, avec le <code>name</code> de chaque champ comme clé :</p>
+<pre><?php
+
+if ('POST' === $_SERVER['REQUEST_METHOD']) {
+    $email = trim($_POST['email'] ?? '');
+    $message = trim($_POST['message'] ?? '');
+}</pre>
+<ul>
+<li><strong>GET</strong> place les données dans l'adresse. Utilisez-le pour une recherche ou un filtre.</li>
+<li><strong>POST</strong> les place dans le corps de la requête. Utilisez-le pour créer ou modifier des données.</li>
+</ul>
+<h1>Valider et échapper</h1>
+<p>La règle d'or : <strong>ne faites jamais confiance aux données reçues</strong>. L'attribut <code>required</code> aide l'utilisateur, mais il se contourne facilement. Le serveur doit toujours vérifier.</p>
+<h3>Valider à l'entrée</h3>
+<pre><?php
+
+$email = trim($_POST['email'] ?? '');
+$erreurs = [];
+
+if (false === filter_var($email, FILTER_VALIDATE_EMAIL)) {
+    $erreurs['email'] = 'Adresse e-mail invalide.';
+}</pre>
+<h3>Échapper à la sortie</h3>
+<p>Imaginez qu'un visiteur saisisse <code>&lt;script&gt;...&lt;/script&gt;</code> comme message. Si vous l'affichez tel quel, le navigateur des autres visiteurs exécute ce script : c'est une <strong>faille XSS</strong>.</p>
+<pre><?php
+
+$message = $_POST['message'] ?? '';
+
+echo htmlspecialchars($message);</pre>
+<p><code>htmlspecialchars()</code> transforme les caractères spéciaux : le texte s'affiche, mais ne s'exécute pas.</p>
+<h1>Les sessions</h1>
+<p>HTTP n'a pas de mémoire : chaque requête est indépendante. Une session permet de retrouver un visiteur d'une page à l'autre.</p>
+<pre><?php
+
+session_start(); // avant tout affichage
+
+$_SESSION['visites'] = ($_SESSION['visites'] ?? 0) + 1;
+
+echo 'Visite n° ' . $_SESSION['visites'];</pre>
+<p>Les données restent sur le serveur. Le navigateur ne garde qu'un identifiant dans un cookie.</p>
+<p>Après une connexion réussie, appelez <code>session_regenerate_id(true)</code>. Vous empêchez ainsi un attaquant de réutiliser un ancien identifiant de session.</p>
+<h1>Protéger les mots de passe</h1>
+<p>Un mot de passe ne se stocke <strong>jamais en clair</strong>. PHP fournit deux fonctions :</p>
+<pre><?php
+
+// À l'inscription : on enregistre uniquement le hachage
+$hash = password_hash('MonSecret!42', PASSWORD_DEFAULT);
+
+// À la connexion : on compare
+if (password_verify('MonSecret!42', $hash)) {
+    echo 'Connexion réussie';
+}</pre>
+<p>N'utilisez pas <code>md5()</code> ni <code>sha1()</code> : ces fonctions sont trop rapides, ce qui facilite les attaques par essais successifs.</p>
+<p>Un site réel protège aussi ses formulaires contre les attaques <strong>CSRF</strong>, avec un jeton secret vérifié à chaque envoi. Des outils comme Symfony ou Laravel s'en chargent.</p>
+<h1>Exercice : un livre d'or</h1>
+<p>Écrivez une page qui reçoit un prénom en POST. Elle affiche « Merci, <em>prénom</em> ! » si le prénom contient entre 2 et 50 caractères, et un message d'erreur sinon.</p>
+<h3>Correction</h3>
+<pre><?php
+
+$prenom = trim($_POST['prenom'] ?? '');
+$longueur = mb_strlen($prenom);
+
+if ($longueur < 2 || $longueur > 50) {
+    echo 'Le prénom doit contenir entre 2 et 50 caractères.';
+} else {
+    echo 'Merci, ' . htmlspecialchars($prenom) . ' !';
+}</pre>
+<p>On valide la longueur à l'entrée et on échappe à l'affichage : les deux étapes sont nécessaires.</p>

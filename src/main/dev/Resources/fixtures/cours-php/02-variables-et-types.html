@@ -1,0 +1,65 @@
+<h1>Variables et types</h1>
+<p>Une variable est une boîte étiquetée qui contient une valeur. Son nom commence toujours par <code>$</code>.</p>
+<pre><?php
+
+$prenom = 'Emma';     // string : du texte
+$age = 22;            // int : un nombre entier
+$moyenne = 14.5;      // float : un nombre à virgule
+$inscrite = true;     // bool : vrai ou faux
+$telephone = null;    // null : aucune valeur
+
+var_dump($age);       // int(22)</pre>
+<p><code>var_dump()</code> affiche le type et la valeur. C'est votre meilleur allié pour comprendre un problème.</p>
+<p>Les noms sont sensibles à la casse : <code>$age</code> et <code>$Age</code> sont deux variables différentes. Choisissez des noms parlants, comme <code>$prixTotal</code> plutôt que <code>$p</code>.</p>
+<h1>Les chaînes de caractères</h1>
+<p>Le choix des guillemets change le résultat :</p>
+<pre><?php
+
+$prenom = 'Emma';
+
+echo 'Bonjour $prenom';  // Bonjour $prenom
+echo "Bonjour $prenom";  // Bonjour Emma
+echo 'Bonjour ' . $prenom; // Bonjour Emma</pre>
+<p><strong>À retenir :</strong> seuls les guillemets doubles remplacent les variables par leur valeur.</p>
+<p>Quelques fonctions utiles :</p>
+<pre><?php
+
+echo mb_strlen('été');                    // 3 caractères
+echo mb_strtoupper('été');                // ÉTÉ
+echo str_replace('chat', 'chien', 'Un chat'); // Un chien
+echo trim('  texte  ');                   // texte
+var_dump(str_contains('Bonjour', 'jour')); // bool(true)</pre>
+<p>Pour du texte accentué, préférez les fonctions qui commencent par <code>mb_</code>. <code>strlen('été')</code> renvoie 5, car elle compte les octets et non les caractères.</p>
+<h1>Opérateurs et comparaisons</h1>
+<pre><?php
+
+echo 7 + 3;   // 10
+echo 7 % 3;   // 1, le reste de la division
+echo 2 ** 3;  // 8, la puissance
+
+$total = 10;
+$total += 5;  // $total vaut 15
+$total++;     // $total vaut 16</pre>
+<h3>== ou === ?</h3>
+<pre><?php
+
+var_dump(5 == '5');   // bool(true)  : même valeur
+var_dump(5 === '5');  // bool(false) : types différents</pre>
+<p><strong>Bonne pratique :</strong> utilisez <code>===</code> et <code>!==</code> par défaut. Vous éviterez les surprises dues aux conversions automatiques.</p>
+<h3>Une valeur par défaut avec ??</h3>
+<pre><?php
+
+$pseudo = null;
+echo $pseudo ?? 'Invité'; // Invité</pre>
+<h1>Exercice : calculer un prix</h1>
+<p>Un article coûte 80 € hors taxes. La TVA est de 20 %. Calculez le prix TTC, puis affichez une phrase avec deux décimales.</p>
+<p><strong>Indice :</strong> <code>number_format($prix, 2, ',', ' ')</code> met un nombre en forme.</p>
+<h3>Correction</h3>
+<pre><?php
+
+$prixHt = 80;
+$tauxTva = 0.20;
+$prixTtc = $prixHt * (1 + $tauxTva);
+
+echo 'Prix TTC : ' . number_format($prixTtc, 2, ',', ' ') . ' €';
+// Prix TTC : 96,00 €</pre>

@@ -1,0 +1,103 @@
+<h1>Se connecter avec PDO</h1>
+<p>Une base de données conserve vos informations de façon durable. <strong>PDO</strong> est l'outil intégré à PHP pour communiquer avec MySQL, PostgreSQL, SQLite et d'autres.</p>
+<p>Créons d'abord une table MySQL :</p>
+<pre>CREATE TABLE produit (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    nom VARCHAR(100) NOT NULL,
+    prix DECIMAL(8, 2) NOT NULL
+);</pre>
+<p>Puis connectons-nous :</p>
+<pre><?php
+
+$pdo = new PDO(
+    'mysql:host=localhost;dbname=boutique;charset=utf8mb4',
+    getenv('DB_USER'),
+    getenv('DB_PASSWORD'),
+    [
+        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+    ],
+);</pre>
+<ul>
+<li>Les identifiants viennent de l'environnement : ne les écrivez pas dans votre code.</li>
+<li><code>FETCH_ASSOC</code> renvoie chaque ligne sous forme de tableau associatif.</li>
+</ul>
+<h1>Les requêtes préparées</h1>
+<p>Ne construisez jamais une requête en y collant une donnée reçue :</p>
+<pre><?php
+
+// DANGER : ne faites jamais cela
+$sql = "SELECT * FROM produit WHERE nom = '" . $_GET['nom'] . "'";</pre>
+<p>Un attaquant pourrait saisir <code>' OR '1'='1</code> et lire toute la table. C'est une <strong>injection SQL</strong>.</p>
+<p>La solution est la requête préparée. La valeur est transmise séparément et n'est jamais interprétée comme du SQL :</p>
+<pre><?php
+
+/** @var PDO $pdo */
+$requete = $pdo->prepare('SELECT id, nom, prix FROM produit WHERE nom = :nom');
+$requete->execute(['nom' => $_GET['nom'] ?? '']);
+
+$produits = $requete->fetchAll();   // toutes les lignes
+
+foreach ($produits as $produit) {
+    echo htmlspecialchars($produit['nom']) . ' : ' . $produit['prix'] . ' €<br>';
+}</pre>
+<p>Pour lire une seule ligne, utilisez <code>fetch()</code>, qui renvoie <code>false</code> s'il n'y a pas de résultat.</p>
+<h1>Ajouter, modifier, supprimer</h1>
+<pre><?php
+
+/** @var PDO $pdo */
+
+// Ajouter
+$ajout = $pdo->prepare('INSERT INTO produit (nom, prix) VALUES (:nom, :prix)');
+$ajout->execute(['nom' => 'Clavier', 'prix' => 45.90]);
+$id = $pdo->lastInsertId();
+
+// Modifier
+$modif = $pdo->prepare('UPDATE produit SET prix = :prix WHERE id = :id');
+$modif->execute(['prix' => 39.90, 'id' => $id]);
+
+// Supprimer
+$suppr = $pdo->prepare('DELETE FROM produit WHERE id = :id');
+$suppr->execute(['id' => $id]);</pre>
+<p><strong>Attention :</strong> sans <code>WHERE</code>, un <code>UPDATE</code> ou un <code>DELETE</code> touche <strong>toutes</strong> les lignes de la table.</p>
+<h3>Les transactions</h3>
+<p>Quand plusieurs requêtes vont ensemble, une transaction garantit que tout réussit ou que rien n'est modifié :</p>
+<pre><?php
+
+/** @var PDO $pdo */
+$pdo->beginTransaction();
+
+try {
+    $pdo->exec('UPDATE compte SET solde = solde - 50 WHERE id = 1');
+    $pdo->exec('UPDATE compte SET solde = solde + 50 WHERE id = 2');
+    $pdo->commit();
+} catch (Throwable $e) {
+    $pdo->rollBack();
+    throw $e;
+}</pre>
+<h1>Exercice : rechercher par prix</h1>
+<p>Écrivez une fonction qui reçoit la connexion PDO et un prix maximum. Elle renvoie les produits concernés, du moins cher au plus cher.</p>
+<h3>Correction</h3>
+<pre><?php
+
+function produitsJusqua(PDO $pdo, float $prixMax): array
+{
+    $requete = $pdo->prepare(
+        'SELECT id, nom, prix FROM produit WHERE prix <= :max ORDER BY prix ASC'
+    );
+    $requete->execute(['max' => $prixMax]);
+
+    return $requete->fetchAll();
+}</pre>
+<h1>Bilan avant l'examen</h1>
+<p>Vous avez vu l'essentiel de PHP. Avant de passer l'examen, vérifiez que vous savez :</p>
+<ul>
+<li>expliquer où s'exécute PHP ;</li>
+<li>choisir entre guillemets simples et doubles, et entre <code>==</code> et <code>===</code> ;</li>
+<li>utiliser <code>match</code>, <code>??</code> et <code>array_filter</code> ;</li>
+<li>éviter les failles XSS et les injections SQL ;</li>
+<li>protéger un mot de passe ;</li>
+<li>choisir entre <code>public</code>, <code>protected</code> et <code>private</code>.</li>
+</ul>
+<p>Pour aller plus loin, gardez la <a href="https://www.php.net/manual/fr/" target="_blank" rel="noopener">documentation officielle de PHP</a> à portée de main, puis découvrez un framework comme Symfony ou Laravel.</p>
+<p>Bon examen !</p>

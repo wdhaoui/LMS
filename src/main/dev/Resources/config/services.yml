@@ -19,3 +19,18 @@ services:
             - '@kernel'
         tags:
             - { name: 'console.command', command: 'claroline:translation:import' }
+
+    Claroline\DevBundle\Command\LoadFixturesCommand:
+        arguments:
+            - '@Claroline\AppBundle\Persistence\ObjectManager'
+            - '@Claroline\AppBundle\API\Crud'
+            - '@claroline.manager.workspace_manager'
+            - '@claroline.manager.resource_manager'
+            - '@claroline.manager.role_manager'
+            - '@claroline.manager.user_manager'
+            - '@Claroline\CoreBundle\Manager\Tool\ToolManager'
+            - '@Claroline\AuthenticationBundle\Security\Authentication\Authenticator'
+            - '@Icap\LessonBundle\Manager\ChapterManager'
+            - '@Claroline\EvaluationBundle\Manager\SequenceEvaluationManager'
+        tags:
+            - { name: 'console.command', command: 'claroline:fixtures:load' }

@@ -1,0 +1,46 @@
+<h1>Qu'est-ce que PHP ?</h1>
+<p>PHP est un langage de programmation conçu pour le web. Il fait fonctionner de très nombreux sites, dont ceux créés avec WordPress, et des plateformes comme Claroline, que vous utilisez en ce moment.</p>
+<p>PHP s'exécute <strong>sur le serveur</strong>. Voici ce qui se passe quand vous ouvrez une page :</p>
+<ol>
+<li>Votre navigateur demande une page au serveur.</li>
+<li>Le serveur exécute le script PHP.</li>
+<li>Le script produit du HTML.</li>
+<li>Le navigateur reçoit ce HTML et l'affiche.</li>
+</ol>
+<p><strong>À retenir :</strong> le visiteur ne voit jamais votre code PHP, seulement son résultat.</p>
+<h1>Installer et lancer PHP</h1>
+<p>Installez PHP 8.2 ou une version plus récente :</p>
+<ul>
+<li><strong>Windows :</strong> téléchargez PHP sur <a href="https://www.php.net/downloads" target="_blank" rel="noopener">php.net</a> ou installez un pack comme XAMPP.</li>
+<li><strong>macOS :</strong> <code>brew install php</code></li>
+<li><strong>Linux (Debian, Ubuntu) :</strong> <code>sudo apt install php-cli</code></li>
+</ul>
+<p>Vérifiez ensuite l'installation dans un terminal :</p>
+<pre>php --version</pre>
+<p>PHP contient un petit serveur web, pratique pour apprendre. Placez-vous dans votre dossier de travail, puis lancez :</p>
+<pre>php -S localhost:8000</pre>
+<p>Vos fichiers sont alors accessibles à l'adresse <code>http://localhost:8000</code>. Ce serveur est réservé au développement.</p>
+<h1>Votre premier script</h1>
+<p>Créez un fichier <code>index.php</code> :</p>
+<pre><?php
+
+// Ceci est un commentaire : PHP l'ignore
+echo 'Bonjour tout le monde !';</pre>
+<ul>
+<li><code>&lt;?php</code> ouvre le code PHP.</li>
+<li><code>echo</code> affiche du texte.</li>
+<li>Chaque instruction se termine par un <strong>point-virgule</strong>.</li>
+</ul>
+<p>Vous pouvez aussi mélanger PHP et HTML. La balise <code>&lt;?=</code> est un raccourci pour afficher une valeur :</p>
+<pre><h2>Bienvenue</h2>
+<p>Nous sommes le <?= date('d/m/Y') ?>.</p></pre>
+<p><strong>Erreur fréquente :</strong> un point-virgule oublié provoque une <em>Parse error</em>. PHP signale souvent la ligne <em>suivante</em> : regardez aussi celle d'avant.</p>
+<h1>Exercice : se présenter</h1>
+<p>Écrivez un script qui affiche votre prénom sur une première ligne, puis l'année en cours sur une seconde.</p>
+<p><strong>Indice :</strong> <code>date('Y')</code> renvoie l'année et <code>&lt;br&gt;</code> crée un retour à la ligne en HTML.</p>
+<h3>Correction</h3>
+<pre><?php
+
+echo 'Je m\'appelle Emma<br>';
+echo 'Nous sommes en ' . date('Y');</pre>
+<p>Le point <code>.</code> assemble deux textes. L'antislash dans <code>m\'appelle</code> évite que l'apostrophe ferme la chaîne.</p>

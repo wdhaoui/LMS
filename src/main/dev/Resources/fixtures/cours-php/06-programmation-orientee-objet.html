@@ -1,0 +1,158 @@
+<h1>Classes et objets</h1>
+<p>Une <strong>classe</strong> est un plan. Un <strong>objet</strong> est ce que l'on construit avec ce plan. Il réunit des données (propriétés) et des actions (méthodes).</p>
+<pre><?php
+
+class CompteBancaire
+{
+    public function __construct(
+        private string $titulaire,
+        private float $solde = 0,
+    ) {
+    }
+
+    public function deposer(float $montant): void
+    {
+        $this->solde += $montant;
+    }
+
+    public function getSolde(): float
+    {
+        return $this->solde;
+    }
+}
+
+$compte = new CompteBancaire('Emma');
+$compte->deposer(50);
+echo $compte->getSolde(); // 50</pre>
+<ul>
+<li><code>__construct</code> est appelée à la création de l'objet. Ici, elle déclare aussi les propriétés.</li>
+<li><code>$this</code> désigne l'objet en cours.</li>
+<li><code>-&gt;</code> donne accès à une propriété ou à une méthode.</li>
+</ul>
+<h3>La visibilité</h3>
+<ul>
+<li><code>public</code> : accessible partout.</li>
+<li><code>protected</code> : accessible dans la classe et ses classes filles.</li>
+<li><code>private</code> : accessible uniquement dans la classe.</li>
+</ul>
+<p>Avec un solde <code>private</code>, personne ne peut le modifier sans passer par vos méthodes et vos règles.</p>
+<h1>Héritage et interfaces</h1>
+<p>Une <strong>interface</strong> est un contrat : elle liste les méthodes qu'une classe doit fournir.</p>
+<pre><?php
+
+interface Forme
+{
+    public function aire(): float;
+}
+
+class Rectangle implements Forme
+{
+    public function __construct(
+        protected float $largeur,
+        protected float $hauteur,
+    ) {
+    }
+
+    public function aire(): float
+    {
+        return $this->largeur * $this->hauteur;
+    }
+}
+
+class Carre extends Rectangle
+{
+    public function __construct(float $cote)
+    {
+        parent::__construct($cote, $cote);
+    }
+}
+
+function afficherAire(Forme $forme): void
+{
+    echo $forme->aire() . PHP_EOL;
+}
+
+afficherAire(new Rectangle(4, 3)); // 12
+afficherAire(new Carre(5));        // 25</pre>
+<p><code>extends</code> reprend le comportement d'une classe parente. <code>afficherAire()</code> accepte toute forme, y compris celles que vous créerez plus tard.</p>
+<h1>Gérer les erreurs avec les exceptions</h1>
+<p>Une exception signale un problème et interrompt le déroulement normal. Le code appelant décide quoi faire.</p>
+<pre><?php
+
+function retirer(float $solde, float $montant): float
+{
+    if ($montant > $solde) {
+        throw new InvalidArgumentException('Solde insuffisant.');
+    }
+
+    return $solde - $montant;
+}
+
+try {
+    echo retirer(100, 250);
+} catch (InvalidArgumentException $e) {
+    echo 'Erreur : ' . $e->getMessage();
+} finally {
+    echo ' Opération terminée.';
+}
+// Erreur : Solde insuffisant. Opération terminée.</pre>
+<p>Le bloc <code>finally</code> s'exécute dans tous les cas. N'attrapez que les exceptions que vous savez traiter.</p>
+<h1>Organiser son projet</h1>
+<p>Placez une classe par fichier et rangez-les dans des <strong>espaces de noms</strong> :</p>
+<pre><?php
+
+namespace App\Entity;
+
+class Produit
+{
+    public function __construct(public readonly string $nom)
+    {
+    }
+}</pre>
+<p><code>readonly</code> interdit de modifier la propriété après la création de l'objet.</p>
+<p><strong>Composer</strong> installe des bibliothèques et charge vos classes automatiquement. Déclarez votre dossier dans <code>composer.json</code> :</p>
+<pre>{
+    "autoload": {
+        "psr-4": { "App\\": "src/" }
+    }
+}</pre>
+<p>Lancez <code>composer dump-autoload</code>, puis chargez l'autoloader au début de votre script :</p>
+<pre><?php
+
+require __DIR__ . '/vendor/autoload.php';
+
+use App\Entity\Produit;
+
+$produit = new Produit('Clavier');</pre>
+<h1>Exercice : un panier d'achat</h1>
+<p>Créez une classe <code>Panier</code> avec :</p>
+<ul>
+<li>une méthode <code>ajouter(string $nom, float $prix)</code>, qui refuse un prix négatif ;</li>
+<li>une méthode <code>total()</code>, qui renvoie la somme des prix.</li>
+</ul>
+<h3>Correction</h3>
+<pre><?php
+
+class Panier
+{
+    private array $articles = [];
+
+    public function ajouter(string $nom, float $prix): void
+    {
+        if ($prix < 0) {
+            throw new InvalidArgumentException('Le prix doit être positif.');
+        }
+
+        $this->articles[] = ['nom' => $nom, 'prix' => $prix];
+    }
+
+    public function total(): float
+    {
+        return array_sum(array_column($this->articles, 'prix'));
+    }
+}
+
+$panier = new Panier();
+$panier->ajouter('Clavier', 45.90);
+$panier->ajouter('Souris', 19.10);
+echo $panier->total(); // 65</pre>

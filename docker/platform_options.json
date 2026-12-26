@@ -1,4 +1,7 @@
 {
+    "internet": {
+        "platform_url": "http://localhost:8000"
+    },
     "session": {
         "storage_type": "redis",
         "redis_host": "redis",
