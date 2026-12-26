@@ -1,0 +1,74 @@
+# Environnement de développement uniquement. Commandes : `make help`
+
+x-app: &app
+  build: ./docker
+  environment:
+    APP_ENV: dev
+    APP_DEBUG: "1"
+    DB_HOST: database
+    DB_NAME: claroline
+    DB_USER: claroline
+    DB_PASSWORD: claroline
+    SECRET: dev_only_secret
+  volumes:
+    - ./:/var/www/html/
+
+services:
+  php:
+    <<: *app
+    ports:
+      - "127.0.0.1:8000:80"
+
+  # Interface React. Le port 8080 est écrit en dur dans Claroline.
+  webpack:
+    <<: *app
+    user: www-data
+    command: npm run webpack:dev -- --host 0.0.0.0
+    ports:
+      - "127.0.0.1:8080:8080"
+    healthcheck:
+      test: test -f webpack-dev.json && curl -fsS -o /dev/null http://localhost:8080/webpack-dev-server
+      interval: 5s
+      timeout: 10s
+      retries: 60
+    restart: unless-stopped
+
+  # Tâches asynchrones (Messenger)
+  worker:
+    <<: *app
+    user: www-data
+    command: php bin/console messenger:consume high_priority low_priority --time-limit=3600 -v
+    depends_on:
+      database:
+        condition: service_healthy
+    restart: unless-stopped
+
+  database:
+    image: mysql:8.0
+    environment:
+      MYSQL_DATABASE: claroline
+      MYSQL_USER: claroline
+      MYSQL_PASSWORD: claroline
+      MYSQL_ROOT_PASSWORD: root
+    ports:
+      - "127.0.0.1:3307:3306"
+    volumes:
+      - db:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-proot"]
+      interval: 3s
+      timeout: 5s
+      retries: 60
+
+  # Sessions utilisateurs
+  redis:
+    image: redis:7-alpine
+
+  # Capture les mails envoyés : http://localhost:8025
+  mailpit:
+    image: axllent/mailpit:v1.35
+    ports:
+      - "127.0.0.1:8025:8025"
+
+volumes:
+  db:

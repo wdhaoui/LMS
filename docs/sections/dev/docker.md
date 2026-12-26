@@ -13,41 +13,55 @@ As a developer, by using Docker you can quickly get the platform running in DEV 
 
 ### Requirements:
 
-* Docker Engine (latest)
-* docker-compose (latest)
+* Docker Engine or Docker Desktop (latest), with at least 6 GB of memory
+* Docker Compose v2 (`docker compose version`)
 
-**Windows 10 Users**: you can follow the official guide to install WSL 2 and then Docker Desktop:
+**Windows Users**: you can follow the official guide to install WSL 2 and then Docker Desktop:
 
-[Docker Desktop WSL 2 backend](https://docs.docker.com/docker-for-windows/wsl/)
+[Docker Desktop WSL 2 backend](https://docs.docker.com/desktop/features/wsl/)
 
 Then clone the project into your WSL's user folder (for example, `cd ~` and then `git clone` this repo's URL), then navigate into the new project folder (`cd Claroline`).
 
-### Starting Docker
+**Linux Users**: if your user id is not 1000 (see `id -u`), build the image with your own id: `docker compose build --build-arg UID=$(id -u) --build-arg GID=$(id -g)`.
 
-In the project folder, run the following command (it may take 5-10 minutes, in the end you should see that webpack-dev-server has compiled the UI, you may ignore any warnings):
+### First installation
+
+In the project folder, run the following command (it takes several minutes):
 
 ```sh
-docker-compose -f docker-compose.dev.yml up
+make setup
 ```
 
-Then you can open [http://localhost/](http://localhost/) and you should see the login page, this means that the project was started successfully.
+Then you can open [http://localhost:8000/](http://localhost:8000/) and log in with `admin` / `admin`.
 
-### Login
+### Daily use
 
-You can use the admin credentials from the *docker-compose.dev.yml* file and you are strongly advised to change the default password.
+```sh
+make start   # start the containers
+make stop    # stop the containers (the data is kept)
+make update  # after a "git pull"
+make help    # list all the commands
+```
+
+### Services
+
+| Service    | Role                                        | Address                                        |
+|------------|---------------------------------------------|------------------------------------------------|
+| `php`      | Apache and PHP 8.2                          | [http://localhost:8000](http://localhost:8000) |
+| `webpack`  | webpack-dev-server (UI)                     | [http://localhost:8080](http://localhost:8080) |
+| `worker`   | Executes the asynchronous jobs (Messenger)  | internal                                       |
+| `database` | MySQL 8.0 (`claroline` / `claroline`)       | `127.0.0.1:3307`                               |
+| `redis`    | User sessions                               | internal                                       |
+| `mailpit`  | Catches all the emails sent by the platform | [http://localhost:8025](http://localhost:8025) |
+
+The port 8080 is hardcoded in Claroline and can not be changed.
+
+The scheduled tasks are not executed automatically: run `make tasks`.
 
 ### Development
 
 When you modify ReactJS components, the page will automatically refresh.
 
-When you modify PHP files, you'll need to manually refresh the page.
+When you modify PHP files, you'll need to manually refresh the page. The worker keeps the code in memory, restart it with `make worker`.
 
-### Rebuilding your theme in watch mode
-
-While running the containers, open a new console in the project folder and run the following command (replace "yourthemename" with the name of your theme):
-
-```sh
-docker exec -it claroline-web npx nodemon -e less --watch files/themes-src/yourthemename --exec 'php bin/console claroline:theme:build --theme=yourthemename'
-```
-
-If you're working on one of the core themes (the ones included with Claroline), you can adapt this command by changing the folder to watch and by passing the theme's name.
+Symfony regenerates `config/reference.php` in DEV mode, do not commit this change if it is unrelated to your work.

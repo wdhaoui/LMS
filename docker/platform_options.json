@@ -1,0 +1,16 @@
+{
+    "session": {
+        "storage_type": "redis",
+        "redis_host": "redis",
+        "redis_port": 6379
+    },
+    "mailer": {
+        "transport": "smtp",
+        "host": "mailpit",
+        "port": 1025,
+        "encryption": "none"
+    },
+    "job_queue": {
+        "enabled": true
+    }
+}
