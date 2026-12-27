@@ -1,4 +1,13 @@
 services:
+    UJM\ExoBundle\Configuration\PlatformDefaults:
+        tags: ['claroline.configuration']
+
+    UJM\ExoBundle\Library\Correction\AiCorrector:
+        arguments:
+            - '@ai.platform.anthropic'
+            - '@Claroline\CoreBundle\Library\Configuration\PlatformConfigurationHandler'
+            - '%env(ANTHROPIC_API_KEY)%'
+
     UJM\ExoBundle\Library\Attempt\PaperGenerator:
         arguments:
            - '@ujm_exo.serializer.exercise'

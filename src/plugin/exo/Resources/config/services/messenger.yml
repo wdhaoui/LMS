@@ -1,0 +1,6 @@
+services:
+    UJM\ExoBundle\Messenger\CorrectAnswerHandler:
+        tags: [ messenger.message_handler ]
+        arguments:
+            - '@Claroline\AppBundle\Persistence\ObjectManager'
+            - '@UJM\ExoBundle\Manager\AiCorrectionManager'

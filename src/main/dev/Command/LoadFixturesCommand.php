@@ -13,6 +13,7 @@ namespace Claroline\DevBundle\Command;
 
 use Claroline\AppBundle\API\Crud;
 use Claroline\AppBundle\API\Options;
+use Claroline\AppBundle\API\SerializerProvider;
 use Claroline\AppBundle\Persistence\ObjectManager;
 use Claroline\AuthenticationBundle\Security\Authentication\Authenticator;
 use Claroline\CoreBundle\Component\Context\DesktopContext;
@@ -48,6 +49,7 @@ class LoadFixturesCommand extends Command
     public function __construct(
         private readonly ObjectManager $om,
         private readonly Crud $crud,
+        private readonly SerializerProvider $serializer,
         private readonly WorkspaceManager $workspaceManager,
         private readonly ResourceManager $resourceManager,
         private readonly RoleManager $roleManager,
@@ -75,7 +77,11 @@ class LoadFixturesCommand extends Command
         $workspace = $this->om->getRepository(Workspace::class)->findOneBy(['code' => $course['code']]);
         if ($workspace) {
             if (!$input->getOption('reset')) {
-                $io->warning(sprintf('The course "%s" already exists, nothing to do. Use --reset to create it again.', $course['code']));
+                if ($this->addWorkshop($workspace, $course)) {
+                    $io->success(sprintf('The course "%s" already exists, only the workshop "%s" has been added.', $course['code'], $course['workshop']['title']));
+                } else {
+                    $io->warning(sprintf('The course "%s" already exists, nothing to do. Use --reset to create it again.', $course['code']));
+                }
 
                 return Command::SUCCESS;
             }
@@ -98,6 +104,9 @@ class LoadFixturesCommand extends Command
             $io->text(sprintf('Creating the lesson "%s"...', $lesson['title']));
             $steps[] = $this->getStepData($this->createLesson($root, $lesson), $lesson['description']);
         }
+
+        $io->text(sprintf('Creating the workshop "%s"...', $course['workshop']['title']));
+        $steps[] = $this->getStepData($this->createWorkshop($root, $course['workshop']), $course['workshop']['description'], false, false);
 
         $io->text(sprintf('Creating the exam "%s"...', $course['exam']['title']));
         $steps[] = $this->getStepData($this->createExam($root, $course['exam']), $course['exam']['description'], true);
@@ -228,6 +237,90 @@ class LoadFixturesCommand extends Command
         ]);
     }
 
+    /**
+     * Adds the workshop to a course created before it existed. Nothing is deleted.
+     */
+    private function addWorkshop(Workspace $workspace, array $course): bool
+    {
+        $existing = $this->om->getRepository(ResourceNode::class)->findOneBy([
+            'workspace' => $workspace,
+            'name' => $course['workshop']['title'],
+        ]);
+        if ($existing) {
+            return false;
+        }
+
+        $resource = $this->createWorkshop($this->resourceManager->getWorkspaceRoot($workspace), $course['workshop']);
+
+        $sequence = $this->om->getRepository(Sequence::class)->findOneBy(['workspace' => $workspace, 'code' => $course['code']]);
+        if ($sequence) {
+            // just before the exam
+            $steps = $this->serializer->serialize($sequence)['steps'];
+            array_splice($steps, -1, 0, [$this->getStepData($resource, $course['workshop']['description'], false, false)]);
+
+            $this->crud->update($sequence, ['steps' => $steps], [Crud::NO_PERMISSIONS]);
+        }
+
+        return true;
+    }
+
+    /**
+     * Creates a quiz with open questions corrected by the AI.
+     */
+    private function createWorkshop(ResourceNode $root, array $workshop): AbstractResource
+    {
+        $steps = [];
+        foreach ($workshop['questions'] as $index => $question) {
+            $content = '<p>'.$this->formatText($question['content']).'</p>';
+            if (!empty($question['code'])) {
+                $content .= '<pre><code>'.htmlspecialchars($question['code']).'</code></pre>';
+            }
+
+            $steps[] = [
+                'id' => Uuid::uuid4()->toString(),
+                'title' => sprintf('Exercice %d', $index + 1),
+                'items' => [[
+                    'id' => Uuid::uuid4()->toString(),
+                    'type' => 'application/x.open+json',
+                    'title' => $question['title'],
+                    'content' => $content,
+                    'hasExpectedAnswers' => true,
+                    'score' => ['type' => 'manual', 'max' => $question['score']],
+                    'contentType' => $question['contentType'],
+                    'maxLength' => 0,
+                    'solutions' => [],
+                    'aiCorrection' => [
+                        'mode' => $question['mode'],
+                        'criteria' => $question['criteria'],
+                        'modelAnswer' => $question['modelAnswer'],
+                    ],
+                ]],
+            ];
+        }
+
+        return $this->createResource($root, 'ujm_exercise', $workshop, [
+            'description' => $workshop['description'],
+            'score' => ['type' => 'sum'],
+            'parameters' => [
+                'type' => 'formative',
+                'maxAttempts' => 0,
+                'hasExpectedAnswers' => true,
+                'mandatoryQuestions' => false,
+                'showOverview' => true,
+                'showEndPage' => true,
+                'showEndConfirm' => true,
+                'showFeedback' => false,
+                'endMessage' => $workshop['endMessage'],
+                'endNavigation' => true,
+                'showFullCorrection' => true,
+                'showCorrectionAt' => 'validation',
+                'showScoreAt' => 'validation',
+                'progressionDisplayed' => true,
+            ],
+            'steps' => $steps,
+        ]);
+    }
+
     private function getQuestionData(array $question): array
     {
         $expected = count(array_filter(array_column($question['choices'], 1)));
@@ -276,14 +369,14 @@ class LoadFixturesCommand extends Command
         ]);
     }
 
-    private function getStepData(AbstractResource $resource, string $description, bool $scored = false): array
+    private function getStepData(AbstractResource $resource, string $description, bool $scored = false, bool $required = true): array
     {
         return [
             'id' => Uuid::uuid4()->toString(),
             'title' => $resource->getResourceNode()->getName(),
             'description' => $description,
             'primaryResource' => ['id' => $resource->getResourceNode()->getUuid()],
-            'evaluation' => ['required' => true, 'scored' => $scored],
+            'evaluation' => ['required' => $required, 'scored' => $scored],
         ];
     }
 
@@ -296,7 +389,7 @@ class LoadFixturesCommand extends Command
             'meta' => ['published' => true, 'description' => $course['description']],
             'objective' => $course['objective'],
             'display' => ['showScore' => true],
-            'estimatedDuration' => array_sum(array_column($course['lessons'], 'duration')) + $course['exam']['duration'],
+            'estimatedDuration' => array_sum(array_column($course['lessons'], 'duration')) + $course['workshop']['duration'] + $course['exam']['duration'],
             'evaluation' => [
                 'certified' => true,
                 'successCondition' => ['score' => $course['exam']['successScore']],

@@ -1,0 +1,19 @@
+parameters:
+    # The AI correction is disabled when there is no key
+    env(ANTHROPIC_API_KEY): ''
+
+services:
+    # The API only answers when the correction is finished, so it needs a longer timeout
+    ujm_exo.ai.http_client:
+        class: Symfony\Contracts\HttpClient\HttpClientInterface
+        factory: ['@http_client', 'withOptions']
+        arguments:
+            - { timeout: 300, max_duration: 600 }
+
+ai:
+    platform:
+        anthropic:
+            api_key: '%env(ANTHROPIC_API_KEY)%'
+            http_client: ujm_exo.ai.http_client
+            # the prompt is too short to be cached
+            cache_retention: none

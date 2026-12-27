@@ -11,6 +11,7 @@ use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use UJM\ExoBundle\Entity\Exercise;
+use UJM\ExoBundle\Manager\AiCorrectionManager;
 use UJM\ExoBundle\Manager\CorrectionManager;
 
 /**
@@ -24,7 +25,8 @@ class CorrectionController
 
     public function __construct(
         private readonly AuthorizationCheckerInterface $authorization,
-        private readonly CorrectionManager $correctionManager
+        private readonly CorrectionManager $correctionManager,
+        private readonly AiCorrectionManager $aiCorrectionManager
     ) {
     }
 
@@ -59,6 +61,7 @@ class CorrectionController
             // Try to save submitted correction
             try {
                 $this->correctionManager->save($data);
+                $this->aiCorrectionManager->review(array_column($data, 'id'));
             } catch (InvalidDataException $e) {
                 $errors = $e->getErrors();
             }

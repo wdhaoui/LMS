@@ -1,5 +1,11 @@
 @use "sass:math";
 
+.open-answer-code {
+  font-family: var(--#{$prefix}font-monospace);
+  font-size: $font-size-sm;
+  tab-size: 4;
+}
+
 .answers-list {
   .question-title {
     display: flex;

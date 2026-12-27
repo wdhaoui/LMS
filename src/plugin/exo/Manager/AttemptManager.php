@@ -32,7 +32,8 @@ class AttemptManager
         private readonly PaperManager $paperManager,
         private readonly AnswerManager $answerManager,
         private readonly ItemManager $itemManager,
-        private readonly ItemSerializer $itemSerializer
+        private readonly ItemSerializer $itemSerializer,
+        private readonly AiCorrectionManager $aiCorrectionManager
     ) {
         $this->paperRepository = $this->om->getRepository(Paper::class);
     }
@@ -220,6 +221,9 @@ class AttemptManager
         if ($generateEvaluation) {
             $attempt = $this->paperManager->generateResourceEvaluation($paper, $finished);
         }
+
+        // it updates the evaluation, so it must be done after its creation
+        $this->aiCorrectionManager->requestPaper($paper);
 
         return $attempt;
     }

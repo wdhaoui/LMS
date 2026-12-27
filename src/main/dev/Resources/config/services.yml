@@ -24,6 +24,7 @@ services:
         arguments:
             - '@Claroline\AppBundle\Persistence\ObjectManager'
             - '@Claroline\AppBundle\API\Crud'
+            - '@Claroline\AppBundle\API\SerializerProvider'
             - '@claroline.manager.workspace_manager'
             - '@claroline.manager.resource_manager'
             - '@claroline.manager.role_manager'

@@ -1,4 +1,5 @@
 import invariant from 'invariant'
+import omit from 'lodash/omit'
 
 import {makeActionCreator} from '#/main/app/store/actions'
 import {selectors} from '#/plugin/exo/resources/quiz/correction/store/selectors'
@@ -9,6 +10,7 @@ export const QUESTION_CURRENT = 'QUESTION_CURRENT'
 export const SCORE_UPDATE = 'SCORE_UPDATE'
 export const FEEDBACK_UPDATE = 'FEEDBACK_UPDATE'
 export const REMOVE_ANSWERS = 'REMOVE_ANSWERS'
+export const AI_CORRECTION_RESTART = 'AI_CORRECTION_RESTART'
 
 export const actions = {}
 
@@ -17,6 +19,7 @@ const setCurrentQuestionId = makeActionCreator(QUESTION_CURRENT, 'id')
 const updateScore = makeActionCreator(SCORE_UPDATE, 'answerId', 'score')
 const updateFeedback = makeActionCreator(FEEDBACK_UPDATE, 'answerId', 'feedback')
 const removeAnswers = makeActionCreator(REMOVE_ANSWERS, 'questionId')
+const restartAiCorrection = makeActionCreator(AI_CORRECTION_RESTART, 'correctionId', 'status')
 
 actions.fetchCorrection = quizId => ({
   [API_REQUEST]: {
@@ -62,6 +65,22 @@ actions.updateFeedback = (answerId, feedback) => {
   }
 }
 
+// the teacher can still edit the score and the feedback before saving them
+actions.useAiCorrection = (answer) => (dispatch) => {
+  dispatch(updateScore(answer.id, String(answer.aiCorrection.score)))
+  dispatch(updateFeedback(answer.id, answer.aiCorrection.feedback))
+}
+
+actions.restartAiCorrection = (correctionId) => ({
+  [API_REQUEST]: {
+    url: ['apiv2_ai_correction_restart', {id: correctionId}],
+    request: {
+      method: 'PUT'
+    },
+    success: (data, dispatch) => dispatch(restartAiCorrection(correctionId, data.status))
+  }
+})
+
 actions.saveCorrection = (questionId) => {
   return (dispatch, getState) => {
     const state = getState()
@@ -70,7 +89,7 @@ actions.saveCorrection = (questionId) => {
       a.questionId === questionId && a.score !== undefined && a.score !== null && !isNaN(a.score) && a.score.trim() !== '' && a.score <= question.score.max
     )
     const answers = validAnswers.map(a => {
-      return Object.assign({}, a, {
+      return Object.assign({}, omit(a, 'aiCorrection'), {
         score: parseFloat(a.score),
         type: question.type
       })

@@ -2,7 +2,7 @@ import React from 'react'
 import {PropTypes as T} from 'prop-types'
 
 import {trans} from '#/main/app/intl/translation'
-import {Html} from '#/main/app/components/html'
+import {OpenAnswer} from '#/plugin/exo/items/open/components/answer'
 import {FeedbackButton as Feedback} from '#/plugin/exo/buttons/feedback/components/button'
 
 const OpenFeedback = props =>
@@ -17,7 +17,7 @@ const OpenFeedback = props =>
     }
 
     {props.answer && 0 !== props.answer.length ?
-      <Html>{props.answer}</Html>
+      <OpenAnswer contentType={props.item.contentType}>{props.answer}</OpenAnswer>
       :
       <div className="no-answer">{trans('no_answer', {}, 'quiz')}</div>
     }
@@ -25,7 +25,8 @@ const OpenFeedback = props =>
 
 OpenFeedback.propTypes = {
   item: T.shape({
-    id: T.string.isRequired
+    id: T.string.isRequired,
+    contentType: T.string
   }).isRequired,
   answer: T.string,
   feedback: T.string

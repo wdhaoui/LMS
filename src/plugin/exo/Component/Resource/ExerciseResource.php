@@ -79,8 +79,13 @@ final class ExerciseResource extends ResourceComponent implements EvaluatedResou
             );
         }
 
+        $serialized = $this->serializer->serialize($resource, $options);
+        if (!$canEdit && !empty($serialized['steps'])) {
+            $serialized['steps'] = PaperManager::hideAiCriteria($serialized['steps']);
+        }
+
         return [
-            'resource' => $this->serializer->serialize($resource, $options),
+            'resource' => $serialized,
             // user data
             'lastAttempt' => $lastAttempt ? $this->paperManager->serialize($lastAttempt) : null,
             'userEvaluation' => $userEvaluation,

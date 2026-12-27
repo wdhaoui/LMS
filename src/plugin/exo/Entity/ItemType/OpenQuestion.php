@@ -7,6 +7,7 @@ use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use UJM\ExoBundle\Entity\Misc\Keyword;
+use UJM\ExoBundle\Library\Options\AiCorrectionMode;
 
 /**
  * An Open question.
@@ -26,6 +27,24 @@ class OpenQuestion extends AbstractItem
 
     #[ORM\Column(type: Types::INTEGER)]
     private ?int $maxAnswerLength = 0;
+
+    /**
+     * Who corrects the answers? (see AiCorrectionMode).
+     */
+    #[ORM\Column(name: 'ai_mode', type: Types::STRING, length: 16, options: ['default' => AiCorrectionMode::NONE])]
+    private string $aiMode = AiCorrectionMode::NONE;
+
+    /**
+     * The grading scale given to the AI.
+     */
+    #[ORM\Column(name: 'ai_criteria', type: Types::TEXT, nullable: true)]
+    private ?string $aiCriteria = null;
+
+    /**
+     * An example of correct answer given to the AI.
+     */
+    #[ORM\Column(name: 'ai_model_answer', type: Types::TEXT, nullable: true)]
+    private ?string $aiModelAnswer = null;
 
     public function __construct()
     {
@@ -86,5 +105,35 @@ class OpenQuestion extends AbstractItem
     public function getAnswerMaxLength(): ?int
     {
         return $this->maxAnswerLength;
+    }
+
+    public function getAiMode(): string
+    {
+        return $this->aiMode;
+    }
+
+    public function setAiMode(string $aiMode): void
+    {
+        $this->aiMode = $aiMode;
+    }
+
+    public function getAiCriteria(): ?string
+    {
+        return $this->aiCriteria;
+    }
+
+    public function setAiCriteria(?string $aiCriteria): void
+    {
+        $this->aiCriteria = $aiCriteria;
+    }
+
+    public function getAiModelAnswer(): ?string
+    {
+        return $this->aiModelAnswer;
+    }
+
+    public function setAiModelAnswer(?string $aiModelAnswer): void
+    {
+        $this->aiModelAnswer = $aiModelAnswer;
     }
 }

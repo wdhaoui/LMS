@@ -46,14 +46,22 @@ make help    # list all the commands
 ### Demo data
 
 ```sh
-make fixtures        # load the demo data, nothing is deleted
+make fixtures        # load the demo data (or add the workshop to an existing course), nothing is deleted
 make fixtures-reset  # delete the PHP course and its results, then load it again
 make reinstall       # delete the whole database, reinstall the platform and load the demo data
 ```
 
-It creates a PHP course (7 lessons and a final exam of 10 questions) and a student account: `etudiant` / `etudiant`. It also gives all the users access to the "workspaces" and "progression" tools of the desktop.
+It creates a PHP course (7 lessons, a workshop with 3 exercises corrected by the AI and a final exam of 10 questions) and a student account: `etudiant` / `etudiant`. It also gives all the users access to the "workspaces" and "progression" tools of the desktop.
 
 The content is in `src/main/dev/Resources/fixtures/cours-php`.
+
+### AI correction
+
+The answers to the open questions can be corrected by Claude, see [AI correction](ai-correction.md). Add your API key to the `.env` file, which is not versioned, then run `make start`:
+
+```sh
+ANTHROPIC_API_KEY=sk-ant-...
+```
 
 ### Services
 

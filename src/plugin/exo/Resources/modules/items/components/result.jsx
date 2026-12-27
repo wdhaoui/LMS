@@ -2,6 +2,7 @@ import React, {createElement} from 'react'
 import {PropTypes as T} from 'prop-types'
 import get from 'lodash/get'
 
+import {trans} from '#/main/app/intl/translation'
 import {isHtmlEmpty} from '#/main/app/data/types/html/validators'
 import {Html} from '#/main/app/components/html'
 import {EvaluationScore} from '#/main/evaluation/components/score'
@@ -12,6 +13,20 @@ import {calculateTotal} from '#/plugin/exo/items/score'
 import {Metadata as ItemMetadata} from '#/plugin/exo/items/components/metadata'
 import {getComponent} from '#/plugin/exo/items/item-types'
 import {PaperTabs} from '#/plugin/exo/items/components/paper-tabs'
+
+/**
+ * As long as the score is not given, it does not matter for the student if we wait for the AI or a teacher.
+ */
+function getAiLabel(status) {
+  switch (status) {
+    case 'applied':
+      return 'ai_correction_by_ai'
+    case 'reviewed':
+      return 'ai_correction_by_teacher'
+    default:
+      return 'ai_correction_in_progress'
+  }
+}
 
 const ItemResult = ({
   item,
@@ -59,6 +74,13 @@ const ItemResult = ({
           numbering={numbering}
         />
 
+        {userAnswer.aiCorrection &&
+          <p className="text-body-secondary">
+            <span className="fa fa-fw fa-robot me-1" aria-hidden={true} />
+            {trans(getAiLabel(userAnswer.aiCorrection.status), {}, 'quiz')}
+          </p>
+        }
+
         <PaperTabs
           id={item.id}
           showExpected={showExpectedAnswers && item.hasExpectedAnswers}
@@ -89,7 +111,10 @@ ItemResult.propTypes = {
     score: T.number,
     feedback: T.string,
     usedHints: T.array,
-    data: T.any
+    data: T.any,
+    aiCorrection: T.shape({
+      status: T.string.isRequired
+    })
   }),
   stats: T.any,
   showTitle: T.bool.isRequired,

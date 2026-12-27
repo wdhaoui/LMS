@@ -4,6 +4,7 @@ namespace UJM\ExoBundle\Manager;
 
 use Claroline\AppBundle\Persistence\ObjectManager;
 use Claroline\CoreBundle\Validator\Exception\InvalidDataException;
+use UJM\ExoBundle\Entity\Attempt\AiCorrection;
 use UJM\ExoBundle\Entity\Attempt\Answer;
 use UJM\ExoBundle\Entity\Attempt\Paper;
 use UJM\ExoBundle\Entity\Exercise;
@@ -34,11 +35,25 @@ class CorrectionManager
         // Load papers that have non noted questions
         $papers = $this->paperRepository->findPapersToCorrect($exercise);
 
+        // Also load the answers corrected by the AI, to let the teacher check them
+        $aiCorrections = $this->om->getRepository(AiCorrection::class)->findToReview($exercise);
+        foreach ($aiCorrections as $aiCorrection) {
+            $paper = $aiCorrection->getAnswer()->getPaper();
+            if (!in_array($paper, $papers, true)) {
+                $papers[] = $paper;
+            }
+        }
+
         foreach ($papers as $paper) {
             /** @var Answer $answer */
             foreach ($paper->getAnswers() as $answer) {
-                if (null === $answer->getScore()) {
-                    $answers[] = $this->answerManager->serialize($answer, ['hints' => $paper->getHints()]);
+                $aiCorrection = $aiCorrections[$answer->getId()] ?? null;
+                if (null === $answer->getScore() || $aiCorrection) {
+                    $serialized = $this->answerManager->serialize($answer, ['hints' => $paper->getHints()]);
+                    if ($aiCorrection) {
+                        $serialized['aiCorrection'] = $this->serializeAiCorrection($aiCorrection);
+                    }
+                    $answers[] = $serialized;
 
                     // For now we only get one definition for a question
                     // As the papers are ordered by start date DESC, we will get the most recent version of the question
@@ -95,6 +110,25 @@ class CorrectionManager
         }
 
         $this->om->flush();
+
+        foreach ($updatedPapers as $paper) {
+            $this->paperManager->updateResourceEvaluation($paper);
+        }
+    }
+
+    private function serializeAiCorrection(AiCorrection $correction): array
+    {
+        return [
+            'id' => $correction->getUuid(),
+            'status' => $correction->getStatus(),
+            'score' => $correction->getScore(),
+            'feedback' => AiCorrectionManager::toHtml($correction->getFeedback()),
+            'justification' => $correction->getJustification(),
+            'needsReview' => $correction->needsReview(),
+            'model' => $correction->getModel(),
+            'error' => $correction->getError(),
+            'errorCode' => $correction->getErrorCode(),
+        ];
     }
 
     private function applyPenalties(Answer $answer): void

@@ -1,10 +1,13 @@
 import React from 'react'
+import get from 'lodash/get'
 import {PropTypes as T, implementPropTypes} from '#/main/app/prop-types'
 import {trans} from '#/main/app/intl/translation'
 
 import {FormContent} from '#/main/app/content/form/containers/content'
 import {ItemEditor as ItemEditorTypes} from '#/plugin/exo/items/prop-types'
 import {OpenItem as OpenItemTypes} from '#/plugin/exo/items/open/prop-types'
+
+const hasAiCorrection = (item) => 'none' !== get(item, 'aiCorrection.mode', 'none')
 
 const OpenEditor = (props) =>
   <FormContent
@@ -24,7 +27,8 @@ const OpenEditor = (props) =>
               noEmpty: true,
               condensed: true,
               choices: {
-                text: trans('text')
+                text: trans('text'),
+                code: trans('answer_code', {}, 'quiz')
               }
             }
           }, {
@@ -45,6 +49,43 @@ const OpenEditor = (props) =>
                 label: trans('max_text_length'),
                 required: true,
                 displayed: (openItem) => openItem._restrictLength || 0 < openItem.maxLength
+              }
+            ]
+          }
+        ]
+      }, {
+        icon: 'fa fa-fw fa-robot',
+        title: trans('ai_correction', {}, 'quiz'),
+        primary: true,
+        fields: [
+          {
+            name: 'aiCorrection.mode',
+            label: trans('ai_correction_mode', {}, 'quiz'),
+            type: 'choice',
+            help: trans('ai_correction_mode_help', {}, 'quiz'),
+            options: {
+              noEmpty: true,
+              choices: {
+                none: trans('ai_correction_mode_none', {}, 'quiz'),
+                suggestion: trans('ai_correction_mode_suggestion', {}, 'quiz'),
+                auto: trans('ai_correction_mode_auto', {}, 'quiz')
+              }
+            },
+            linked: [
+              {
+                name: 'aiCorrection.criteria',
+                label: trans('ai_correction_criteria', {}, 'quiz'),
+                type: 'string',
+                help: trans('ai_correction_criteria_help', {}, 'quiz'),
+                options: {long: true},
+                displayed: hasAiCorrection
+              }, {
+                name: 'aiCorrection.modelAnswer',
+                label: trans('ai_correction_model_answer', {}, 'quiz'),
+                type: 'string',
+                help: trans('ai_correction_model_answer_help', {}, 'quiz'),
+                options: {long: true},
+                displayed: hasAiCorrection
               }
             ]
           }

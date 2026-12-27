@@ -16,6 +16,7 @@ COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
 
 COPY php.ini /usr/local/etc/php/conf.d/zz-claroline.ini
 COPY apache.conf /etc/apache2/sites-available/000-default.conf
+RUN a2enmod headers
 
 ENV COMPOSER_HOME=/home/app/.composer \
     npm_config_cache=/home/app/.npm \

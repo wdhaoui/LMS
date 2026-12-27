@@ -32,6 +32,70 @@ return [
         ['file' => '07-bases-de-donnees.html', 'title' => '7. Bases de données avec PDO', 'duration' => 60, 'description' => 'Lire et écrire des données avec des requêtes préparées.'],
     ],
 
+    // quiz with open questions corrected by the AI (see AiCorrectionMode for the modes)
+    'workshop' => [
+        'title' => 'Atelier pratique : écrire du code PHP',
+        'duration' => 30,
+        'description' => '<p>Trois exercices pour écrire vous-même du code PHP. Vos réponses sont envoyées à une IA, sans votre nom, qui les corrige et les commente.</p><p>Cet atelier est facultatif et ne compte pas dans la note du parcours.</p>',
+        'endMessage' => '<p>Atelier terminé. Vos réponses sont en cours de correction. Rechargez la page de vos réponses un peu plus tard pour lire les commentaires.</p>',
+        'questions' => [
+            [
+                'title' => 'Ajouter une méthode à une classe',
+                'content' => 'Ajoutez à la classe `Panier` une méthode `total()` qui renvoie le prix total des articles, en tenant compte des quantités. Un panier vide vaut `0`. Écrivez seulement la méthode.',
+                'code' => <<<'PHP'
+class Panier
+{
+    /** @var array<array{nom: string, prix: float, quantite: int}> */
+    private array $articles = [];
+
+    public function ajouter(string $nom, float $prix, int $quantite = 1): void
+    {
+        $this->articles[] = ['nom' => $nom, 'prix' => $prix, 'quantite' => $quantite];
+    }
+}
+PHP,
+                'contentType' => 'code',
+                'score' => 5,
+                'mode' => 'auto',
+                'criteria' => "1 point : la méthode est publique et s'appelle total.\n2 points : elle additionne prix × quantité pour tous les articles.\n1 point : un panier vide renvoie 0.\n1 point : le résultat est renvoyé (pas affiché avec echo), avec un type de retour float.",
+                'modelAnswer' => <<<'PHP'
+public function total(): float
+{
+    $total = 0;
+    foreach ($this->articles as $article) {
+        $total += $article['prix'] * $article['quantite'];
+    }
+
+    return $total;
+}
+PHP,
+            ],
+            [
+                'title' => 'Écrire une fonction',
+                'content' => 'Écrivez une fonction `compterVoyelles(string $texte): int` qui compte les voyelles (a, e, i, o, u, y) d\'un texte, en majuscules comme en minuscules. Les lettres accentuées ne sont pas à compter.',
+                'contentType' => 'code',
+                'score' => 5,
+                'mode' => 'auto',
+                'criteria' => "1 point : la signature demandée est respectée.\n2 points : les six voyelles sont comptées, y compris quand elles se répètent.\n1 point : les majuscules sont comptées.\n1 point : la fonction renvoie un entier, 0 pour un texte vide.",
+                'modelAnswer' => <<<'PHP'
+function compterVoyelles(string $texte): int
+{
+    return preg_match_all('/[aeiouy]/i', $texte);
+}
+PHP,
+            ],
+            [
+                'title' => 'Expliquer une faille',
+                'content' => 'Expliquez avec vos mots pourquoi ce code est dangereux, et comment le corriger.',
+                'code' => '$pdo->query("SELECT * FROM users WHERE email = \'" . $_POST[\'email\'] . "\'");',
+                'contentType' => 'text',
+                'score' => 5,
+                'mode' => 'suggestion',
+                'criteria' => "2 points : la réponse identifie une injection SQL et l'explique (la saisie de l'utilisateur modifie la requête).\n1 point : elle cite une conséquence possible (lecture, modification ou suppression de données).\n2 points : elle propose une requête préparée avec un paramètre.",
+                'modelAnswer' => 'La saisie est collée dans la requête : un visiteur peut y écrire du SQL et lire ou modifier toute la base. Il faut une requête préparée : $stmt = $pdo->prepare(\'SELECT * FROM users WHERE email = ?\'); $stmt->execute([$_POST[\'email\']]);',
+            ],
+        ],
+    ],
     'exam' => [
         'title' => 'Examen final : 10 questions sur PHP',
         'duration' => 20,

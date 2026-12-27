@@ -36,6 +36,9 @@ registry.add('UJMExoBundle', {
     'video'   : () => { return import(/* webpackChunkName: "quiz-item-video" */     '#/plugin/exo/contents/video') },
     'resource': () => { return import(/* webpackChunkName: "quiz-item-resource" */  '#/plugin/exo/contents/resource') }
   },
+  integration: {
+    'ai_correction': () => { return import(/* webpackChunkName: "plugin-exo-ai-correction" */ '#/plugin/exo/integration/ai-correction') }
+  },
   actions: {
     ujm_exercise: {
       'export-answers': () => { return import(/* webpackChunkName: "quiz-action-export-answers" */  '#/plugin/exo/resources/quiz/actions/export-answers') }

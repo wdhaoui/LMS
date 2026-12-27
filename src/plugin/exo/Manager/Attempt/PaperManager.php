@@ -9,6 +9,7 @@ use Claroline\EvaluationBundle\Entity\UserEvaluation\ResourceAttempt;
 use Claroline\EvaluationBundle\Library\EvaluationStatus;
 use Claroline\EvaluationBundle\Manager\ResourceEvaluationManager;
 use Symfony\Component\Security\Core\Authorization\AuthorizationCheckerInterface;
+use UJM\ExoBundle\Entity\Attempt\AiCorrection;
 use UJM\ExoBundle\Entity\Attempt\Answer;
 use UJM\ExoBundle\Entity\Attempt\Paper;
 use UJM\ExoBundle\Entity\Exercise;
@@ -51,7 +52,53 @@ class PaperManager
             $options[] = Transfer::INCLUDE_USER_SCORE;
         }
 
-        return $this->serializer->serialize($paper, $options);
+        $serialized = $this->serializer->serialize($paper, $options);
+
+        if (!empty($serialized['answers'])) {
+            $serialized['answers'] = $this->addAiCorrections($paper, $serialized['answers']);
+        }
+
+        if (!$isAdmin && !empty($serialized['structure']['steps'])) {
+            $serialized['structure']['steps'] = self::hideAiCriteria($serialized['structure']['steps']);
+        }
+
+        return $serialized;
+    }
+
+    /**
+     * Removes the grading criteria of the AI from serialized steps, they must never be sent to the students.
+     */
+    public static function hideAiCriteria(array $steps): array
+    {
+        foreach ($steps as $stepIndex => $step) {
+            foreach ($step['items'] ?? [] as $itemIndex => $item) {
+                unset(
+                    $steps[$stepIndex]['items'][$itemIndex]['aiCorrection']['criteria'],
+                    $steps[$stepIndex]['items'][$itemIndex]['aiCorrection']['modelAnswer']
+                );
+            }
+        }
+
+        return $steps;
+    }
+
+    /**
+     * Tells which answers are corrected (or are about to be) by the AI.
+     */
+    private function addAiCorrections(Paper $paper, array $answers): array
+    {
+        $statuses = [];
+        foreach ($this->om->getRepository(AiCorrection::class)->findByPaper($paper) as $correction) {
+            $statuses[$correction->getAnswer()->getUuid()] = $correction->getStatus();
+        }
+
+        return array_map(function (array $answer) use ($statuses) {
+            if (isset($statuses[$answer['id']])) {
+                $answer['aiCorrection'] = ['status' => $statuses[$answer['id']]];
+            }
+
+            return $answer;
+        }, $answers);
     }
 
     /**
@@ -250,7 +297,6 @@ class PaperManager
     public function generateResourceEvaluation(Paper $paper, bool $finished): ResourceAttempt
     {
         $score = $this->calculateScore($paper);
-        $successScore = $paper->getExercise()->getSuccessScore();
         $data = [
             'paper' => [
                 'id' => $paper->getId(),
@@ -258,18 +304,7 @@ class PaperManager
             ],
         ];
 
-        if ($finished) {
-            if (is_null($successScore) || empty($paper->getTotal())) {
-                $status = EvaluationStatus::COMPLETED;
-            } else {
-                $percentScore = ($score / $paper->getTotal()) * 100;
-                $status = $percentScore >= $successScore ?
-                    EvaluationStatus::PASSED :
-                    EvaluationStatus::FAILED;
-            }
-        } else {
-            $status = EvaluationStatus::INCOMPLETE;
-        }
+        $status = $finished ? $this->getEvaluationStatus($paper, $score) : EvaluationStatus::INCOMPLETE;
 
         $nbQuestions = 0;
         $structure = $paper->getStructure(true);
@@ -302,5 +337,51 @@ class PaperManager
                 'data' => $data,
             ]
         );
+    }
+
+    /**
+     * Updates the evaluation of the user once new answers have been corrected.
+     */
+    public function updateResourceEvaluation(Paper $paper): void
+    {
+        $attempt = $this->repository->getPaperAttempt($paper);
+        if (!$attempt || !$paper->getEnd() || $paper->isInterrupted()) {
+            return;
+        }
+
+        $this->resourceEvalManager->updateAttempt($attempt, [
+            'status' => $this->getEvaluationStatus($paper, $paper->getScore()),
+            'score' => $paper->getScore(),
+            'scoreMax' => $paper->getTotal(),
+        ]);
+    }
+
+    private function getEvaluationStatus(Paper $paper, ?float $score): string
+    {
+        $successScore = $paper->getExercise()->getSuccessScore();
+        if (is_null($successScore) || empty($paper->getTotal())) {
+            return EvaluationStatus::COMPLETED;
+        }
+
+        if (($score / $paper->getTotal()) * 100 >= $successScore) {
+            return EvaluationStatus::PASSED;
+        }
+
+        // do not announce a failure while some points can still be earned
+        return $this->hasAnswersToCorrect($paper) ? EvaluationStatus::COMPLETED : EvaluationStatus::FAILED;
+    }
+
+    private function hasAnswersToCorrect(Paper $paper): bool
+    {
+        foreach ($paper->getAnswers() as $answer) {
+            if (null === $answer->getScore() && !empty($answer->getData())) {
+                $question = $paper->getQuestion($answer->getQuestionId());
+                if (!empty($question['hasExpectedAnswers']) && 'manual' === ($question['score']['type'] ?? null)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 }

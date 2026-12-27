@@ -10,6 +10,8 @@ import {Button} from '#/main/app/action/components/button'
 import {ContentHtml} from '#/main/app/content/components/html'
 import {HtmlInput} from '#/main/app/data/types/html/components/input'
 
+import {OpenAnswer, getAnswerLength} from '#/plugin/exo/items/open/components/answer'
+import {AiCorrection} from '#/plugin/exo/resources/quiz/correction/components/ai-correction'
 import {actions} from '#/plugin/exo/resources/quiz/correction/store/actions'
 import {selectors as correctionSelectors} from '#/plugin/exo/resources/quiz/correction/store/selectors'
 import {ResourcePage} from '#/main/core/resource'
@@ -28,15 +30,27 @@ class AnswerRow extends Component {
           <div className="text-fields">
             {this.props.data && 0 !== this.props.data.length ?
               <div>
-                <ContentHtml className="answer-item">{this.props.data}</ContentHtml>
+                <OpenAnswer className="answer-item" contentType={this.props.contentType}>{this.props.data}</OpenAnswer>
                 {0 < this.props.maxLength &&
                   <div className="pull-right">
-                    {trans('text_length')} : {this.props.data.replace('&nbsp;', ' ').replace(/<[^>]*>/g, '').length}
+                    {trans('text_length')} : {getAnswerLength(this.props.data, this.props.contentType)}
                   </div>
                 }
               </div>
               :
               <div className="no-answer">{trans('no_answer', {}, 'quiz')}</div>
+            }
+
+            {this.props.aiCorrection &&
+              <AiCorrection
+                {...this.props.aiCorrection}
+                scoreMax={this.props.scoreMax}
+                use={() => {
+                  this.props.useAiCorrection(this.props)
+                  this.setState({showFeedback: true})
+                }}
+                restart={() => this.props.restartAiCorrection(this.props.aiCorrection.id)}
+              />
             }
 
             {this.state.showFeedback &&
@@ -86,8 +100,12 @@ AnswerRow.propTypes = {
   scoreMax: T.number.isRequired,
   maxLength: T.number,
   feedback: T.string,
+  contentType: T.string,
+  aiCorrection: T.object,
   updateScore: T.func.isRequired,
-  updateFeedback: T.func.isRequired
+  updateFeedback: T.func.isRequired,
+  useAiCorrection: T.func.isRequired,
+  restartAiCorrection: T.func.isRequired
 }
 
 let Answers = props => {
@@ -125,13 +143,16 @@ let Answers = props => {
         }
 
         {props.answers.length > 0 ?
-          props.answers.map((answer, idx) =>
+          props.answers.map((answer) =>
             <AnswerRow
-              key={idx}
+              key={answer.id}
+              contentType={props.question.contentType}
               scoreMax={props.question.score && props.question.score.max}
               maxLength={props.question.maxLength}
               updateScore={props.updateScore}
               updateFeedback={props.updateFeedback}
+              useAiCorrection={props.useAiCorrection}
+              restartAiCorrection={props.restartAiCorrection}
               {...answer}
             />
           ) :
@@ -150,12 +171,15 @@ Answers.propTypes = {
     title: T.string,
     content: T.string.isRequired,
     score: T.object.isRequired,
-    maxLength: T.number
+    maxLength: T.number,
+    contentType: T.string
   }).isRequired,
   answers: T.arrayOf(T.object).isRequired,
   saveEnabled: T.bool.isRequired,
   updateScore: T.func.isRequired,
   updateFeedback: T.func.isRequired,
+  useAiCorrection: T.func.isRequired,
+  restartAiCorrection: T.func.isRequired,
   saveCorrection: T.func.isRequired
 }
 

@@ -10,6 +10,8 @@ x-app: &app
     DB_USER: claroline
     DB_PASSWORD: claroline
     SECRET: dev_only_secret
+    # Correction des réponses libres par IA (à définir dans .env)
+    ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
   volumes:
     - ./:/var/www/html/
 

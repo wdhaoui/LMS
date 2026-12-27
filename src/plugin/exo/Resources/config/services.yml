@@ -6,4 +6,5 @@ imports:
     - { resource: services/validator.yml }
     - { resource: services/listener.yml }
     - { resource: services/manager.yml }
+    - { resource: services/messenger.yml }
     - { resource: services/voter.yml }

@@ -33,6 +33,15 @@ services:
             - '@security.authorization_checker'
             - '@Claroline\AppBundle\Persistence\ObjectManager'
 
+    UJM\ExoBundle\Manager\AiCorrectionManager:
+        arguments:
+            - '@Claroline\AppBundle\Persistence\ObjectManager'
+            - '@messenger.default_bus'
+            - '@logger'
+            - '@Claroline\CoreBundle\Library\Configuration\PlatformConfigurationHandler'
+            - '@UJM\ExoBundle\Library\Correction\AiCorrector'
+            - '@UJM\ExoBundle\Manager\CorrectionManager'
+
     UJM\ExoBundle\Manager\AttemptManager:
         arguments:
             - '@Claroline\AppBundle\Persistence\ObjectManager'
@@ -42,6 +51,7 @@ services:
             - '@UJM\ExoBundle\Manager\Attempt\AnswerManager'
             - '@UJM\ExoBundle\Manager\Item\ItemManager'
             - '@ujm_exo.serializer.item'
+            - '@UJM\ExoBundle\Manager\AiCorrectionManager'
 
     UJM\ExoBundle\Manager\CorrectionManager:
         arguments:

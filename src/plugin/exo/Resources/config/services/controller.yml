@@ -22,6 +22,16 @@ services:
         arguments:
             - '@security.authorization_checker'
             - '@UJM\ExoBundle\Manager\CorrectionManager'
+            - '@UJM\ExoBundle\Manager\AiCorrectionManager'
+
+    UJM\ExoBundle\Controller\AiCorrectionController:
+        arguments:
+            - '@security.authorization_checker'
+            - '@Claroline\AppBundle\Persistence\ObjectManager'
+            - '@Claroline\CoreBundle\Library\Configuration\PlatformConfigurationHandler'
+            - '@Claroline\CoreBundle\Manager\Tool\ToolManager'
+            - '@UJM\ExoBundle\Library\Correction\AiCorrector'
+            - '@UJM\ExoBundle\Manager\AiCorrectionManager'
 
     UJM\ExoBundle\Controller\AnalyticsController:
         arguments:

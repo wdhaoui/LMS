@@ -11,7 +11,7 @@
           "enum": ["application/x.open+json"]
         },
         "contentType": {
-          "enum": ["text", "audio", "video"],
+          "enum": ["text", "code", "audio", "video"],
           "description": "The content type of the answer to submit to this question"
         },
         "maxLength": {
@@ -19,6 +19,24 @@
           "minimum": 0,
           "default": 0,
           "description": "The maximum length of the answer"
+        },
+        "aiCorrection": {
+          "type": "object",
+          "description": "The configuration of the correction by the AI",
+          "properties": {
+            "mode": {
+              "enum": ["none", "suggestion", "auto"],
+              "default": "none"
+            },
+            "criteria": {
+              "type": ["string", "null"],
+              "description": "The grading scale given to the AI. It is never sent to the students"
+            },
+            "modelAnswer": {
+              "type": ["string", "null"],
+              "description": "An example of correct answer given to the AI. It is never sent to the students"
+            }
+          }
         }
       },
       "required": ["contentType"]
